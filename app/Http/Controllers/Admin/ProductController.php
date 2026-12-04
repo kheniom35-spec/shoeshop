@@ -7,8 +7,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class ProductController extends Controller {
-    public function index() {
-        $products = Product::with('category')->latest()->get();
+    public function index(Request $request) {
+        $products = Product::with('category')
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->input('search');
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('brand', 'like', '%' . $search . '%');
+                });
+            })
+            ->latest()
+            ->get();
         return view('admin.products.index', compact('products'));
     }
 

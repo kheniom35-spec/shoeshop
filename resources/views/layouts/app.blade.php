@@ -9,7 +9,34 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
         * { font-family: 'Inter', sans-serif; }
-        body { background: #f0f2f5; }
+        body {
+            position: relative;
+            isolation: isolate;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #fff 0%, #f7f7f7 48%, #ededed 100%);
+        }
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            z-index: -1;
+            top: 54px;
+            bottom: 0;
+            width: min(50vw, 680px);
+            background-image:
+                radial-gradient(circle, rgba(90,90,90,.16) 1.2px, transparent 1.8px),
+                url("{{ asset('images/products/nike_air_jordan_1.jpg') }}");
+            background-size: 16px 16px, 100% auto;
+            background-position: center, center;
+            background-repeat: repeat, no-repeat;
+            filter: grayscale(1) brightness(1.08) contrast(.82);
+            opacity: .18;
+            mix-blend-mode: multiply;
+            mask-image: radial-gradient(ellipse at center, #000 20%, rgba(0,0,0,.8) 54%, transparent 88%);
+            pointer-events: none;
+        }
+        body::before { left: -90px; }
+        body::after { right: -90px; transform: scaleX(-1); }
 
         /* ── Navbar ── */
         .navbar-main { background: linear-gradient(90deg, #0f0c29, #302b63, #24243e); box-shadow: 0 2px 20px rgba(0,0,0,0.4); }
@@ -20,6 +47,80 @@
         .cart-pill { background: #e94560; color: white; border-radius: 20px; padding: 6px 14px; font-weight: 700; }
         .cart-pill:hover { background: #c73652; color: white !important; }
         .cart-badge { background: #fff; color: #e94560; border-radius: 50%; padding: 1px 6px; font-size: .7rem; font-weight: 900; }
+
+        /* ── User Auth Navbar ── */
+        .user-dropdown-btn {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #fff;
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .user-dropdown-btn:hover, .user-dropdown-btn:focus {
+            background: rgba(255, 255, 255, 0.22);
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        .user-dropdown-menu {
+            border-radius: 14px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            min-width: 210px;
+            padding: 8px;
+            margin-top: 8px !important;
+        }
+        .user-dropdown-menu .dropdown-item {
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 9px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.15s ease;
+            color: #24243e;
+        }
+        .user-dropdown-menu .dropdown-item:hover {
+            background: #f8f9fa;
+            color: #e94560;
+        }
+        .user-dropdown-menu .dropdown-divider {
+            margin: 6px 0;
+            border-color: #eee;
+        }
+        .nav-auth-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 6px 12px;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .nav-auth-link:hover {
+            color: #e94560 !important;
+        }
+        .nav-register-btn {
+            background: transparent;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            color: #fff !important;
+            font-weight: 600;
+            font-size: 0.88rem;
+            border-radius: 20px;
+            padding: 5px 14px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .nav-register-btn:hover {
+            background: #fff;
+            color: #0f0c29 !important;
+            border-color: #fff;
+        }
 
         /* ── Brand Colors ── */
         .brand-nike    { --bc: #111111; --bl: #fff; }
@@ -144,6 +245,14 @@
 
         /* ── Alerts ── */
         .alert-bar { border-radius: 0; border: none; margin: 0; }
+
+        @media (max-width: 767.98px) {
+            body::before,
+            body::after {
+                width: 52vw;
+                opacity: .08;
+            }
+        }
     </style>
     @yield('styles')
 </head>
@@ -160,6 +269,11 @@
         </button>
         <div class="collapse navbar-collapse" id="navMenu">
             <ul class="navbar-nav me-auto ms-3 gap-1">
+                @auth
+                    @if(!Auth::user()->isAdmin())
+                        <li class="nav-item"><a class="nav-link nav-link-custom" href="{{ route('customer.dashboard') }}">Dashboard</a></li>
+                    @endif
+                @endauth
                 <li class="nav-item"><a class="nav-link nav-link-custom" href="{{ route('home') }}">Home</a></li>
                 <li class="nav-item"><a class="nav-link nav-link-custom" href="{{ route('products.index') }}">All Shoes</a></li>
                 <li class="nav-item"><a class="nav-link nav-link-custom" href="{{ route('products.index', ['category'=>'mens-shoes']) }}">Men</a></li>
@@ -182,6 +296,52 @@
                         <span class="cart-badge">{{ $cartCount }}</span>
                     @endif
                 </a>
+
+                {{-- User Auth / Profile Dropdown --}}
+                @auth
+                    <div class="dropdown">
+                        <button class="user-dropdown-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width:24px;height:24px;background:#e94560;font-size:0.75rem;font-weight:700;">
+                                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                            </span>
+                            <span class="d-none d-sm-inline">{{ Str::limit(Auth::user()->name, 12) }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end user-dropdown-menu">
+                            <li class="px-3 py-2 border-bottom">
+                                <div class="fw-bold text-dark small">{{ Auth::user()->name }}</div>
+                                <div class="text-muted text-truncate" style="font-size:0.75rem; max-width: 180px;">{{ Auth::user()->email }}</div>
+                                <span class="badge {{ Auth::user()->isAdmin() ? 'bg-danger' : 'bg-primary' }} mt-1" style="font-size:0.65rem;">
+                                    {{ Auth::user()->isAdmin() ? 'Administrator' : 'Customer' }}
+                                </span>
+                            </li>
+                            @if(Auth::user()->isAdmin())
+                                <li><a class="dropdown-item" href="{{ route('admin.dashboard') }}"><i class="fas fa-shield-alt text-danger"></i> Admin Dashboard</a></li>
+                            @else
+                                <li><a class="dropdown-item mt-1" href="{{ route('customer.dashboard') }}"><i class="fas fa-gauge-high text-danger"></i> Customer Dashboard</a></li>
+                            @endif
+                            <li><a class="dropdown-item" href="{{ route('profile') }}"><i class="fas fa-user-circle text-primary"></i> My Profile</a></li>
+                            <li><a class="dropdown-item" href="{{ route('profile') }}#orders"><i class="fas fa-box-open text-warning"></i> My Orders</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
+                                        <i class="fas fa-sign-out-alt"></i> Logout
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                @else
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="{{ route('login') }}" class="nav-auth-link">
+                            <i class="fas fa-sign-in-alt me-1"></i>Login
+                        </a>
+                        <a href="{{ route('register') }}" class="nav-register-btn d-none d-sm-inline-block">
+                            Register
+                        </a>
+                    </div>
+                @endauth
             </div>
         </div>
     </div>
@@ -207,7 +367,6 @@
     <div class="container text-center">
         <p class="mb-1 fw-bold text-white"><i class="fas fa-shoe-prints me-2" style="color:#e94560;"></i>ShoeShop</p>
         <p class="mb-0 small">Premium Footwear for Every Step &copy; {{ date('Y') }}</p>
-        <small><a href="{{ route('admin.dashboard') }}" class="text-decoration-none"><i class="fas fa-cog me-1"></i>Admin Panel</a></small>
     </div>
 </footer>
 

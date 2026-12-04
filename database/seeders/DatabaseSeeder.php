@@ -3,9 +3,35 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder {
     public function run(): void {
+        // Create Admin User
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@shoeshop.com'],
+            [
+                'name' => 'kheni',
+                'role' => 'admin',
+                'is_admin' => true,
+                'password' => Hash::make('admin123'),
+            ]
+        );
+        if ($admin->name !== 'kheni') {
+            $admin->update(['name' => 'kheni']);
+        }
+
+        // Create Demo Customer User
+        User::firstOrCreate(
+            ['email' => 'user@shoeshop.com'],
+            [
+                'name' => 'John Customer',
+                'role' => 'customer',
+                'is_admin' => false,
+                'password' => Hash::make('password'),
+            ]
+        );
         $men = Category::create(['name' => "Men's Shoes", 'slug' => 'mens-shoes']);
         $women = Category::create(['name' => "Women's Shoes", 'slug' => 'womens-shoes']);
         $kids = Category::create(['name' => "Kids' Shoes", 'slug' => 'kids-shoes']);
